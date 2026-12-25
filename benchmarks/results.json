@@ -1,0 +1,115 @@
+{
+  "generatedAt": "2026-12-25T12:06:29.274Z",
+  "environment": {
+    "nodeVersion": "v24.19.0",
+    "mysqlVersion": "9.7.4",
+    "totalEventsInDatabase": 12000,
+    "warmupRuns": 3,
+    "measuredRuns": 10,
+    "executionOrder": "alternating (baseline->optimized on even runs, optimized->baseline on odd runs)"
+  },
+  "filterConditions": {
+    "status": "APPROVED",
+    "location": "Bengaluru",
+    "dateFrom": "2027-01-15T00:00:00.000Z",
+    "dateTo": "2027-03-15T23:59:59.999Z",
+    "page": 1,
+    "limit": 20
+  },
+  "logicalResponseEquivalent": true,
+  "methodology": {
+    "comparison": "Production-style baseline (database filtering + skip/take pagination + COUNT(*), retrieving all Event columns) vs optimized (identical filtering, pagination, ordering, and COUNT(*), with Prisma select projection for response-required columns only).",
+    "primaryMetric": "Logical serialized result-set bytes retrieved from MySQL (UTF-8 JSON over all raw database rows and columns, including COUNT(*) scalar row for both queries).",
+    "supplementalMetric": "MySQL session Bytes_sent delta measured via mysql2/promise for equivalent SQL statements (data query + COUNT(*)).",
+    "rowsExaminedSource": "MySQL EXPLAIN FORMAT=TRADITIONAL estimate.",
+    "httpPayloadSource": "UTF-8 JSON byte length of final Express response payload.",
+    "formula": "((Baseline database data retrieved - Optimized database data retrieved) / Baseline database data retrieved) * 100"
+  },
+  "baseline": {
+    "avgResultSetBytes": 14280,
+    "avgMysqlNetworkBytesSent": 13001.2,
+    "avgRowsExamined": 1500,
+    "avgRowsReturned": 21,
+    "avgHttpResponseBytes": 12978,
+    "avgExecutionTimeMs": 3.569,
+    "explainPlan": [
+      {
+        "id": 1,
+        "select_type": "SIMPLE",
+        "table": "events",
+        "partitions": null,
+        "type": "range",
+        "possible_keys": "idx_events_status_datetime,idx_events_status_location_datetime",
+        "key": "idx_events_status_location_datetime",
+        "key_len": "774",
+        "ref": null,
+        "rows": 750,
+        "filtered": 100,
+        "Extra": "Using index condition"
+      }
+    ],
+    "countExplainPlan": [
+      {
+        "id": 1,
+        "select_type": "SIMPLE",
+        "table": "events",
+        "partitions": null,
+        "type": "range",
+        "possible_keys": "idx_events_status_datetime,idx_events_status_location_datetime",
+        "key": "idx_events_status_location_datetime",
+        "key_len": "774",
+        "ref": null,
+        "rows": 750,
+        "filtered": 100,
+        "Extra": "Using where; Using index"
+      }
+    ]
+  },
+  "optimized": {
+    "avgResultSetBytes": 12440,
+    "avgMysqlNetworkBytesSent": 11764.2,
+    "avgRowsExamined": 1500,
+    "avgRowsReturned": 21,
+    "avgHttpResponseBytes": 12978,
+    "avgExecutionTimeMs": 2.535,
+    "explainPlan": [
+      {
+        "id": 1,
+        "select_type": "SIMPLE",
+        "table": "events",
+        "partitions": null,
+        "type": "range",
+        "possible_keys": "idx_events_status_datetime,idx_events_status_location_datetime",
+        "key": "idx_events_status_location_datetime",
+        "key_len": "774",
+        "ref": null,
+        "rows": 750,
+        "filtered": 100,
+        "Extra": "Using index condition"
+      }
+    ],
+    "countExplainPlan": [
+      {
+        "id": 1,
+        "select_type": "SIMPLE",
+        "table": "events",
+        "partitions": null,
+        "type": "range",
+        "possible_keys": "idx_events_status_datetime,idx_events_status_location_datetime",
+        "key": "idx_events_status_location_datetime",
+        "key_len": "774",
+        "ref": null,
+        "rows": 750,
+        "filtered": 100,
+        "Extra": "Using where; Using index"
+      }
+    ]
+  },
+  "comparison": {
+    "databaseDataReductionPercent": 12.89,
+    "mysqlNetworkBytesReductionPercent": 9.51,
+    "targetPercentRange": "25-35%",
+    "targetAchieved": false,
+    "exceedsMinimumTarget": false
+  }
+}

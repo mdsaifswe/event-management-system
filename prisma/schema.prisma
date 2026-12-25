@@ -1,0 +1,66 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum EventStatus {
+  PENDING
+  APPROVED
+}
+
+model User {
+  id            Int            @id @default(autoincrement())
+  name          String         @db.VarChar(120)
+  email         String         @unique @db.VarChar(191)
+  password      String         @db.VarChar(255)
+  role          Role           @default(USER)
+  createdAt     DateTime       @default(now())
+  events        Event[]        @relation("EventCreator")
+  registrations Registration[]
+
+  @@map("users")
+}
+
+model Event {
+  id            Int            @id @default(autoincrement())
+  title         String         @db.VarChar(200)
+  description   String         @db.Text
+  dateTime      DateTime
+  location      String         @db.VarChar(191)
+  capacity      Int
+  bookedSeats   Int            @default(0)
+  status        EventStatus    @default(PENDING)
+  createdBy     Int
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  creator       User           @relation("EventCreator", fields: [createdBy], references: [id], onDelete: Cascade)
+  registrations Registration[]
+
+  @@index([status, dateTime], map: "idx_events_status_datetime")
+  @@index([status, location, dateTime], map: "idx_events_status_location_datetime")
+  @@index([createdBy], map: "idx_events_created_by")
+  @@map("events")
+}
+
+model Registration {
+  id           Int      @id @default(autoincrement())
+  userId       Int
+  eventId      Int
+  registeredAt DateTime @default(now())
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  event        Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, eventId], map: "uq_registrations_user_event")
+  @@index([userId], map: "idx_registrations_user_id")
+  @@index([eventId], map: "idx_registrations_event_id")
+  @@map("registrations")
+}
